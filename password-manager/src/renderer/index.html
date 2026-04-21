@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+  <title>密码管理器</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- 解锁界面 -->
+    <div id="unlock-screen" class="screen">
+      <div class="unlock-box">
+        <div class="lock-icon">🔐</div>
+        <h2 id="unlock-title">输入主密码解锁</h2>
+        <input type="password" id="master-password" placeholder="主密码" autocomplete="off">
+        <div id="password-error" class="error-msg"></div>
+        <button id="unlock-btn" class="btn-primary">解锁</button>
+        <p id="first-run-hint" class="hint" style="display:none">首次使用，此密码将用于加密数据</p>
+      </div>
+    </div>
+
+    <!-- 主界面 -->
+    <div id="main-screen" class="screen" style="display:none">
+      <!-- 标题栏 -->
+      <div class="titlebar">
+        <div class="titlebar-left">
+          <span class="logo">🔐</span>
+          <span class="title">密码管理器</span>
+        </div>
+        <div class="titlebar-right">
+          <button class="titlebar-btn" id="btn-minimize">－</button>
+          <button class="titlebar-btn" id="btn-maximize">□</button>
+          <button class="titlebar-btn btn-close" id="btn-close">×</button>
+        </div>
+      </div>
+
+      <!-- 操作栏 -->
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="search-input" placeholder="搜索网站、用户名、标签...">
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn-icon" id="btn-add" title="添加密码">＋</button>
+          <button class="btn-icon" id="btn-generator" title="密码生成器">🎲</button>
+          <button class="btn-icon" id="btn-import" title="导入">📥</button>
+          <button class="btn-icon" id="btn-export" title="导出">📤</button>
+          <button class="btn-icon" id="btn-lock" title="锁定">🔒</button>
+        </div>
+      </div>
+
+      <!-- 主内容区 -->
+      <div class="main-content">
+        <!-- 左侧边栏 -->
+        <aside class="sidebar">
+          <nav class="sidebar-nav">
+            <div class="nav-item active" data-filter="all">
+              <span class="nav-icon">📁</span>
+              <span>全部</span>
+              <span class="nav-count" id="count-all">0</span>
+            </div>
+            <div class="nav-divider"></div>
+            <div class="nav-label">标签</div>
+            <div id="tags-list"></div>
+          </nav>
+        </aside>
+
+        <!-- 密码列表 -->
+        <main class="entries-container">
+          <div id="entries-list" class="entries-list"></div>
+          <div id="empty-state" class="empty-state" style="display:none">
+            <div class="empty-icon">📭</div>
+            <p>暂无密码记录</p>
+            <button class="btn-primary" id="btn-add-first">添加第一个密码</button>
+          </div>
+        </main>
+      </div>
+
+      <!-- 底部状态栏 -->
+      <div class="statusbar">
+        <span id="status-text">共 0 条记录</span>
+        <span>本地存储</span>
+      </div>
+    </div>
+
+    <!-- 添加/编辑弹窗 -->
+    <div id="entry-modal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 id="modal-title">添加密码</h3>
+          <button class="modal-close" id="modal-close">×</button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="entry-id">
+          <div class="form-group">
+            <label>网站</label>
+            <input type="text" id="entry-website" placeholder="example.com">
+          </div>
+          <div class="form-group">
+            <label>用户名</label>
+            <input type="text" id="entry-username" placeholder="username@email.com">
+          </div>
+          <div class="form-group">
+            <label>密码</label>
+            <div class="password-input-group">
+              <input type="password" id="entry-password" placeholder="密码">
+              <button type="button" class="btn-toggle-password" id="toggle-password">👁️</button>
+              <button type="button" class="btn-generate-small" id="btn-generate-small">🎲</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>标签</label>
+            <div class="tags-input">
+              <div id="entry-tags"></div>
+              <input type="text" id="tag-input" placeholder="输入标签后回车">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>备注</label>
+            <textarea id="entry-notes" rows="3" placeholder="可选备注信息"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" id="btn-cancel">取消</button>
+          <button class="btn-primary" id="btn-save">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 密码生成器弹窗 -->
+    <div id="generator-modal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>密码生成器</h3>
+          <button class="modal-close" id="generator-close">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="generated-password">
+            <div id="generated-result" class="password-display">点击生成密码</div>
+            <button class="btn-secondary" id="btn-copy-generated">📋 复制</button>
+          </div>
+          <div class="form-group">
+            <label>长度: <span id="length-value">16</span></label>
+            <input type="range" id="password-length" min="8" max="64" value="16">
+          </div>
+          <div class="checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="opt-uppercase" checked>
+              <span>大写字母 (A-Z)</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="opt-lowercase" checked>
+              <span>小写字母 (a-z)</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="opt-numbers" checked>
+              <span>数字 (0-9)</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="opt-symbols" checked>
+              <span>特殊字符 (!@#$%^&*)</span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" id="btn-regenerate">重新生成</button>
+          <button class="btn-primary" id="btn-use-password">使用此密码</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 删除确认弹窗 -->
+    <div id="confirm-modal" class="modal">
+      <div class="modal-content modal-small">
+        <div class="modal-header">
+          <h3>确认删除</h3>
+          <button class="modal-close" id="confirm-close">×</button>
+        </div>
+        <div class="modal-body">
+          <p>确定要删除此密码记录吗？此操作不可恢复。</p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" id="btn-confirm-cancel">取消</button>
+          <button class="btn-danger" id="btn-confirm-delete">删除</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
